@@ -1464,7 +1464,7 @@ function txt(el,w,body,strip){const d=w.d,post=w.t==='postit';el.classList.toggl
  return{};}
 function clk(el,w,body){const d=w.d,b=document.createElement('div');b.className='wc';b.title='Tryk for at vise eller skjule sekunder';b.innerHTML='<div class="wc-t"></div><div class="wc-d"></div>';body.appendChild(b);
  const A=b.firstChild,D=b.lastChild,up=()=>{const n=new Date();A.textContent=n.toLocaleTimeString('da-DK',d.sek?{hour:'2-digit',minute:'2-digit',second:'2-digit'}:{hour:'2-digit',minute:'2-digit'});D.textContent=n.toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'});};
- b.classList.toggle('sek',!!d.sek);up();const iv=setInterval(up,1000);b.onclick=()=>{d.sek=!d.sek;b.classList.toggle('sek',d.sek);up();sv();};return{destroy(){clearInterval(iv);}};}
+ b.classList.toggle('sek',!!d.sek);up();const iv=setInterval(up,1000);b.onclick=()=>{d.sek=!d.sek;b.classList.toggle('sek',d.sek);up();sv();};return{destroy(){clearInterval(iv);},tick:up};}
 function tmr(el,w,body){const d=w.d;let rem=d.total,run=false,end=0,iv=null,done=false;
  body.innerHTML='<div class="wm"><div class="wm-d"><svg viewBox="0 0 220 220"></svg><div class="wm-n" role="button" tabindex="0" title="Tryk for at skrive tiden"></div></div><div class="wm-b"><button class="wbt pri" data-m="go">Start</button><button class="wbt" data-m="re">Start forfra</button></div></div>';
  const svg=body.querySelector('svg'),n=body.querySelector('.wm-n'),go=body.querySelector('[data-m=go]'),re=body.querySelector('[data-m=re]');
@@ -1485,13 +1485,13 @@ function tmr(el,w,body){const d=w.d;let rem=d.total,run=false,end=0,iv=null,done
  const fin=()=>{rem=0;run=false;clearInterval(iv);done=true;beep(3);draw();};
  go.onclick=()=>{if(run){rem=Math.max(0,(end-performance.now())/1000);run=false;clearInterval(iv);draw();return;}if(rem<=0){if(d.total<=0)return;rem=d.total;}done=false;unlock();run=true;end=performance.now()+rem*1000;iv=setInterval(tick,200);draw();};
  re.onclick=()=>{run=false;clearInterval(iv);rem=d.total;done=false;draw();};
- draw();return{destroy(){clearInterval(iv);}};}
+ draw();return{destroy(){clearInterval(iv);},tick:()=>{if(run)tick();}};}
 function stp(el,w,body){let run=false,t0=0,acc=0,iv=null;body.innerHTML='<div class="ws"><div class="ws-n">00:00.0</div><div class="wm-b"><button class="wbt pri" data-m="go">Start</button><button class="wbt" data-m="re">Nulstil</button></div></div>';
  const nn=body.querySelector('.ws-n'),go=body.querySelector('[data-m=go]'),re=body.querySelector('[data-m=re]');
  const ms=()=>acc+(run?performance.now()-t0:0),f=m=>{const s=Math.floor(m/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+'.'+Math.floor(m%1000/100);};
  const up=()=>{nn.textContent=f(ms());go.textContent=run?'Stop':'Start';};
  go.onclick=()=>{if(run){acc=ms();run=false;clearInterval(iv);}else{t0=performance.now();run=true;iv=setInterval(up,100);}up();};
- re.onclick=()=>{run=false;clearInterval(iv);acc=0;up();};up();return{destroy(){clearInterval(iv);}};}
+ re.onclick=()=>{run=false;clearInterval(iv);acc=0;up();};up();return{destroy(){clearInterval(iv);},tick:()=>{if(run)up();}};}
 function dice(el,w,body){const d=w.d,PIP={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
  body.innerHTML='<div class="wd2"><div class="wd2-r"></div><div class="wd2-c"><button class="wbt sm" data-m="mn" aria-label="Færre terninger">−</button><span class="wd2-n"></span><button class="wbt sm" data-m="pl" aria-label="Flere terninger">+</button><button class="wbt pri" data-m="roll">Slå</button></div></div>';
  const row=body.querySelector('.wd2-r'),cnt=body.querySelector('.wd2-n');
@@ -1645,7 +1645,7 @@ function poll(el,w,body){const d=w.d;
    else if(a==='del'){if(S.length<2)return;if(d.p.length&&!await krConfirm('Slet siden?','Side '+(d.s+1)+' og dens dagsprogram slettes. Du kan fortryde med Ctrl+Z.','Slet siden'))return;S.splice(d.s,1);pload(Math.min(d.s,S.length-1));}});
   el.appendChild(pb);pupd();
   draw();const iv=setInterval(tick,250);
-  return{destroy(){clearInterval(iv);},set:edit,go,next,prev,has:()=>N()>0,st:()=>({a:d.a,n:N()})};}
+  return{destroy(){clearInterval(iv);},tick,set:edit,go,next,prev,has:()=>N()>0,st:()=>({a:d.a,n:N()})};}
  /* flere dagsprogrammer: rækkefølge efter placering (oppefra og ned, så venstre mod højre), ét er aktivt */
  const progs=()=>cur().w.filter(x=>x.t==='program'&&x.d&&Array.isArray(x.d.p)&&x.d.p.length).sort((a,b)=>Math.abs(a.y-b.y)>.03?a.y-b.y:a.x-b.x);
  const apW=()=>{const L=progs(),b=cur();return L.find(x=>x.id===b.ap)||L[0]||null;};
@@ -1967,17 +1967,29 @@ function kgView(c){const k=kvK(),id=k&&k.id;if(!KG.d||KG.k!==id){KG.k=id;KG.d={k
  if(!k||!k.elever.length){c.querySelector('.kvp-gw').outerHTML='<p class="kvp-e">Der er ingen elever i klassen. Vælg klassen øverst på tavlen, før du starter klassevisning.</p>';return;}
  const box=c.querySelector('.kvp-gw');grp(box,{t:'grupper',d:KG.d,fixK:1,after:()=>kvClose()},box);}
 /* projektor: et ekstra vindue (helst på skærm 2) viser tavlen som i klassevisning og følger med live. Alt styres fra hovedvinduet. Kun widgets, der ændres, kopieres igen (billeder genindlæses ikke) */
-const PJ={w:null,mo:null,nodes:new WeakMap(),dirty:new Set(),all:true,pop:true,bs:null,ph:null,raf:0,iv:0};
+const PJ={w:null,mo:null,nodes:new WeakMap(),html:new WeakMap(),dirty:new Set(),all:true,pop:true,bs:null,ph:null,raf:0,iv:0};
 function pjOn(){return !!(PJ.w&&!PJ.w.closed);}
 function pjBtn(){const b=document.getElementById('tvPj');if(b){b.textContent='Projektor';b.title=pjOn()?'Projektoren er tændt. Tryk for at lukke projektorvinduet.':'Vis tavlen på projektoren (skærm 2) i et ekstra vindue, som følger med, mens du arbejder her';b.classList.toggle('on',pjOn());}}
 function pjMark(muts){for(const m of muts){let t=m.target;if(t&&t.nodeType!==1)t=t.parentElement;if(!t)continue;if(t===board){PJ.all=true;continue;}
  if(board.contains(t)){let wd=t;while(wd&&wd.parentElement!==board)wd=wd.parentElement;if(wd)PJ.dirty.add(wd);else PJ.all=true;}else PJ.pop=true;}pjQ();}
-function pjQ(){if(PJ.raf)return;PJ.raf=requestAnimationFrame(()=>{PJ.raf=0;pjSync();});}
+function pjQ(){if(PJ.raf||!pjOn())return;const w=PJ.w;PJ.raf=w.requestAnimationFrame(()=>{PJ.raf=0;pjSync();});}
+/* pumpen køres af projektorvinduets egen timer: hovedvinduet sættes på pause af browseren, når et andet vindue dækker det, men projektoren er synlig og kører videre */
+function pjPump(){if(!pjOn()){pjStop();return;}try{inst.forEach(i=>{if(i&&i.tick)i.tick();});ktTick();}catch(e){}pjSync();}
+/* ret kun det, der er ændret (tekst, klasser, stil), i stedet for at udskifte hele widgetten: det giver ingen flimren, og billeder indlæses ikke igen */
+function pjMorph(o,n){if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName){o.replaceWith(n);return;}
+ if(o.nodeType===3||o.nodeType===8){if(o.nodeValue!==n.nodeValue)o.nodeValue=n.nodeValue;return;}
+ if(o.nodeType!==1)return;
+ for(const at of [...o.attributes])if(!n.hasAttribute(at.name))o.removeAttribute(at.name);
+ for(const at of n.attributes)if(o.getAttribute(at.name)!==at.value)o.setAttribute(at.name,at.value);
+ const oc=o.childNodes,nc=[...n.childNodes];
+ for(let i=0;i<nc.length;i++){if(i<oc.length)pjMorph(oc[i],nc[i]);else o.appendChild(nc[i]);}
+ while(oc.length>nc.length)o.removeChild(o.lastChild);}
 function pjFit(){if(!pjOn())return;const d=PJ.w.document,b=d.getElementById('tvBoard');if(!b)return;const W=board.offsetWidth||1,H=board.offsetHeight||1,vw=d.documentElement.clientWidth,vh=d.documentElement.clientHeight,s=Math.min(vw/W,vh/H);
  b.style.width=W+'px';b.style.height=H+'px';b.style.transform='translate('+((vw-W*s)/2)+'px,'+((vh-H*s)/2)+'px) scale('+s+')';}
 function pjSync(){if(!pjOn()){pjStop();return;}const d=PJ.w.document,dst=d.getElementById('tvBoard');if(!dst)return;
  const keep=new Set();let prev=null;
- for(const s of board.children){let n=PJ.nodes.get(s);if(!n||PJ.dirty.has(s)||(n.ownerDocument!==d)){const t=d.createElement('template');t.innerHTML=s.outerHTML;const nn=t.content.firstElementChild;if(!nn)continue;if(n&&n.parentNode===dst)n.replaceWith(nn);n=nn;PJ.nodes.set(s,n);}
+ for(const s of board.children){let n=PJ.nodes.get(s);let oh=null;if(n&&PJ.dirty.has(s)&&n.ownerDocument===d){oh=s.outerHTML;if(PJ.html.get(s)===oh)PJ.dirty.delete(s);}
+  if(!n||PJ.dirty.has(s)||(n.ownerDocument!==d)){if(oh===null)oh=s.outerHTML;PJ.html.set(s,oh);const t=d.createElement('template');t.innerHTML=oh;const nn=t.content.firstElementChild;if(!nn)continue;if(n&&n.parentNode===dst&&n.tagName===nn.tagName)pjMorph(n,nn);else{if(n&&n.parentNode===dst)n.replaceWith(nn);n=nn;PJ.nodes.set(s,n);}}
   keep.add(n);if(n.parentNode!==dst||n.previousElementSibling!==prev){if(prev)prev.after(n);else dst.prepend(n);}prev=n;}
  [...dst.children].forEach(c=>{if(!keep.has(c))c.remove();});
  const st=board.getAttribute('style')||'';if(PJ.bs!==st){PJ.bs=st;dst.setAttribute('style',st);pjFit();}
@@ -1988,7 +2000,7 @@ function pjSync(){if(!pjOn()){pjStop();return;}const d=PJ.w.document,dst=d.getEl
  else{dp.className=sp.className;const h=sp.innerHTML;if(h!==PJ.ph){PJ.ph=h;dp.innerHTML=h;}
   const si=sp.querySelectorAll('input,select,textarea'),di=dp.querySelectorAll('input,select,textarea');si.forEach((e,i)=>{const x=di[i];if(!x)return;if(e.type==='checkbox')x.checked=e.checked;else if(x.value!==e.value)x.value=e.value;});}
  PJ.pop=false;}
-function pjStop(){if(PJ.mo){PJ.mo.disconnect();PJ.mo=null;}clearInterval(PJ.iv);PJ.iv=0;try{if(PJ.w&&!PJ.w.closed)PJ.w.close();}catch(e){}PJ.w=null;PJ.nodes=new WeakMap();PJ.bs=null;PJ.ph=null;pjBtn();}
+function pjStop(){if(PJ.mo){PJ.mo.disconnect();PJ.mo=null;}try{if(PJ.w&&!PJ.w.closed){PJ.w.clearInterval(PJ.iv);if(PJ.raf)PJ.w.cancelAnimationFrame(PJ.raf);PJ.w.close();}}catch(e){}PJ.iv=0;PJ.raf=0;PJ.w=null;PJ.nodes=new WeakMap();PJ.html=new WeakMap();PJ.bs=null;PJ.ph=null;pjBtn();}
 async function pjOpen(){if(pjOn()){pjStop();return;}
  /* placering på den anden skærm: kræver tilladelsen til at styre vinduer (window-management). Første gang spørger Chrome; så kan vinduet blive blokeret, og man trykker igen */
  let sc=null,perm='',one=false;
@@ -2009,9 +2021,9 @@ async function pjOpen(){if(pjOn()){pjStop();return;}
  /* taster i projektorvinduet styrer hovedvinduet (fx næste punkt i klassevisning) */
  d.addEventListener('keydown',e=>{if(e.key==='F11')return;document.dispatchEvent(new KeyboardEvent('keydown',{key:e.key,code:e.code,ctrlKey:e.ctrlKey,shiftKey:e.shiftKey,altKey:e.altKey,metaKey:e.metaKey,bubbles:true}));e.preventDefault();});
  w.addEventListener('resize',pjFit);w.addEventListener('pagehide',()=>setTimeout(()=>{if(PJ.w===w&&w.closed)pjStop();},100));
- PJ.nodes=new WeakMap();PJ.all=true;PJ.pop=true;PJ.bs=null;PJ.ph=null;
+ PJ.nodes=new WeakMap();PJ.html=new WeakMap();PJ.raf=0;PJ.all=true;PJ.pop=true;PJ.bs=null;PJ.ph=null;
  PJ.mo=new MutationObserver(pjMark);PJ.mo.observe(board,{subtree:true,childList:true,attributes:true,characterData:true});PJ.mo.observe(kvPop,{subtree:true,childList:true,attributes:true,characterData:true});
- PJ.iv=setInterval(()=>{if(!pjOn()){pjStop();return;}if(kvOn()&&!kvPop.classList.contains('kr-hide'))pjSync();},400);
+ PJ.iv=w.setInterval(pjPump,250);
  pjSync();pjFit();pjBtn();try{window.focus();}catch(e){}
  if(perm!=='denied')msg(sc?'Projektorvinduet er åbnet på projektoren. Klik én gang derovre for fuldskærm, hvis det ikke allerede er i fuldskærm.':one?'Der er kun fundet én skærm. Sæt skærmen til Udvid, og tryk Projektor igen.':'Projektorvinduet er åbnet. Ligger det ikke på projektoren, så træk det derover og klik i det for fuldskærm.');}
 document.getElementById('tvPj').onclick=pjOpen;
@@ -2267,7 +2279,7 @@ window.addEventListener('hashchange',KR.route);KR.route();
 <script>
 /* ===== datamappe: ALLE data ligger kun i en fil i en mappe, man selv vælger. Browseren husker kun, hvilken mappe det er. ===== */
 (()=>{
-window.KR_VER='2026-11-30-2';const FILE='klasseredskaber-data.json',PREV=FILE.replace('.json','-forrige.json'),IDBN='klasseredskaber-mappe';
+window.KR_VER='2026-11-30-3';const FILE='klasseredskaber-data.json',PREV=FILE.replace('.json','-forrige.json'),IDBN='klasseredskaber-mappe';
 const ok=typeof window.showDirectoryPicker==='function';
 let dir=null,perm='',timer=null,prevDone=false,err='',savedAt=0,busy=false,mode='gate',stamp0=null;
 const $k=id=>document.getElementById(id);
