@@ -397,7 +397,7 @@ body{font-variant-numeric:tabular-nums}
 #tavle .wpr-i.ok{background:transparent;border-color:transparent;color:#8395ad}
 #tavle .wpr-i.ok .wpr-t{text-decoration:line-through;text-decoration-thickness:2px}
 #tavle .wpr-i.ok .wpr-nr{background:#0d9488;color:#fff}
-#tavle .wpr-i.on{background:var(--pc,#2563eb);border-color:var(--pc,#2563eb);color:#fff;font-size:1.22em;font-weight:700;padding:.42em .6em .58em;box-shadow:0 6px 18px color-mix(in srgb,var(--pc,#2563eb) 28%,transparent)}
+#tavle .wpr-i.on{background:var(--pc,#2563eb);border-color:var(--pc,#2563eb);color:#fff;font-size:1.08em;font-weight:700;padding:.42em .6em .58em;box-shadow:0 6px 18px color-mix(in srgb,var(--pc,#2563eb) 28%,transparent)}
 #tavle .wpr-i.on .wpr-nr{background:#fff;color:var(--pc,#2563eb)}#tavle .wd.pcol .wpr-ti{color:var(--pc)}#tavle .wd.pcol{border-top:4px solid var(--pc)}#tavle .wpr-col{display:flex;align-items:center;flex-wrap:wrap;gap:6px}#tavle .wpr-col span{margin-right:4px}#tavle .wpr-cb{width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:var(--c);box-shadow:0 0 0 1px #cbd5e1;cursor:pointer;padding:0}#tavle .wpr-cb.on{box-shadow:0 0 0 2px var(--c)}#tavle .wpr-cb.wht{border-color:#cbd5e1}#tavle .wpr-cb.wht.on{box-shadow:0 0 0 2px #0f1f38}
 #tavle .wpr-i.on .wpr-m{color:rgba(255,255,255,.85)}
 #tavle .wpr-i.on.over{background:#c81e1e;border-color:#c81e1e;box-shadow:0 6px 18px rgba(200,30,30,.28)}
@@ -2267,7 +2267,7 @@ window.addEventListener('hashchange',KR.route);KR.route();
 <script>
 /* ===== datamappe: ALLE data ligger kun i en fil i en mappe, man selv vælger. Browseren husker kun, hvilken mappe det er. ===== */
 (()=>{
-window.KR_VER='2026-11-30-1';const FILE='klasseredskaber-data.json',PREV=FILE.replace('.json','-forrige.json'),IDBN='klasseredskaber-mappe';
+window.KR_VER='2026-11-30-2';const FILE='klasseredskaber-data.json',PREV=FILE.replace('.json','-forrige.json'),IDBN='klasseredskaber-mappe';
 const ok=typeof window.showDirectoryPicker==='function';
 let dir=null,perm='',timer=null,prevDone=false,err='',savedAt=0,busy=false,mode='gate',stamp0=null;
 const $k=id=>document.getElementById(id);
