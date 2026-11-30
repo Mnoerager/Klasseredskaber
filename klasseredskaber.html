@@ -614,6 +614,9 @@ const KR={tool:'home'},KEY='klasseredskaber-v1';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),nk=s=>String(s).trim().toLowerCase();
 const SEED=[{"navn": "Min klasse", "elever": []}];
 let DB=null;const kl=id=>DB.klasser.find(k=>k.id===id);
+/* klasser sorteres: navne der starter med et tal (klassetrin) først i talrækkefølge (5., 6., … 10.), derefter navne med bogstaver (hold) alfabetisk */
+const KLC=new Intl.Collator('da',{numeric:true,sensitivity:'base'});
+function klSort(){if(!DB||!Array.isArray(DB.klasser))return;DB.klasser.sort((a,b)=>{const x=String(a.navn||'').trim(),y=String(b.navn||'').trim(),nx=/^\d/.test(x),ny=/^\d/.test(y);if(nx!==ny)return nx?-1:1;return KLC.compare(x,y)||(a.id<b.id?-1:1);});}
 function normPlads(d){const p={cols:12,rows:8,furn:[],nid:1,rules:[],assign:{},locked:{},title:'Pladsplan',orient:'landscape',avoid:false,plans:[],absent:[],mode:'gen',dassign:{},dfurn:[],...d};
  ['furn','rules','plans','absent','dfurn'].forEach(k=>{if(!Array.isArray(p[k]))p[k]=[]});['assign','locked','dassign'].forEach(k=>{if(!p[k]||typeof p[k]!=='object')p[k]={}});
  if(p.mode!=='design')p.mode='gen';delete p.id;delete p.name;delete p.students;return p}
@@ -625,7 +628,7 @@ function normGruppe(o){if(!o||!Array.isArray(o.klasser)||!o.klasser.length)retur
  return{klasser,gruppe:{aktivKlasse:String(g.aktivKlasse||''),str:Math.min(5,Math.max(1,parseInt(g.str)||2)),jaevn:!!g.jaevn,gemte,absent:(g.absent&&typeof g.absent==='object')?g.absent:{},design:(g.design&&typeof g.design==='object')?g.design:{},mode:g.mode==='design'?'design':'gen'}}}
 function mergeKlasser(list,mode){const map={};list.forEach(k=>{const ex=DB.klasser.find(x=>nk(x.navn)===nk(k.navn));
  if(ex){map[k.id]=ex.id;ex.elever=mode==='erstat'?(k.elever.length?k.elever.slice():ex.elever):[...new Set([...ex.elever,...k.elever])];ex.koen=mode==='erstat'?{...ex.koen,...k.koen}:{...k.koen,...ex.koen}}
- else{const id=uid();DB.klasser.push({id,navn:k.navn,elever:k.elever.slice(),koen:{...k.koen}});map[k.id]=id}});return map}
+ else{const id=uid();DB.klasser.push({id,navn:k.navn,elever:k.elever.slice(),koen:{...k.koen}});map[k.id]=id}});klSort();return map}
 function applyPlads(d,mode){const map=mergeKlasser(d.klasser,mode),T=DB.plads;if(mode==='erstat'){T.data={};if(d.zoom)T.zoom=d.zoom}
  for(const o in d.data){const n=map[o];if(!n)continue;if(!T.data[n]||mode==='erstat')T.data[n]=d.data[o];else{const h=new Set(T.data[n].plans.map(p=>p.id));d.data[o].plans.forEach(p=>{if(!h.has(p.id))T.data[n].plans.push(p)})}}
  if(!kl(T.active))T.active=DB.klasser[0].id}
@@ -777,7 +780,7 @@ $('#wrk').className=dz?'d':'';B.innerHTML=dz?dBank(bk,sel):`<h2>Elever uden plad
 // hændelser
 $('#clsP').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.dataset.k===DB.plads.active)return;const s=$('#cls');s.value=b.dataset.k;s.onchange({target:s})};
 $('#cls').onchange=e=>{DB.plads.active=e.target.value;GRL.alt=GRL.bord=false;undoS=[];redoS=[];sel=null;status='';save();render()};
-$('#cn').onclick=async()=>{const n=await ask('Navn på ny klasse:','');if(n&&n.trim()){const c={id:uid(),navn:n.trim(),elever:[]};DB.klasser.push(c);DB.plads.active=c.id;undoS=[];redoS=[];sel=null;status='';save();render()}};
+$('#cn').onclick=async()=>{const n=await ask('Navn på ny klasse:','');if(n&&n.trim()){const c={id:uid(),navn:n.trim(),elever:[]};DB.klasser.push(c);klSort();DB.plads.active=c.id;undoS=[];redoS=[];sel=null;status='';save();render()}};
 $('#cr').onclick=async()=>{const c=cur(),n=await ask('Nyt navn til klassen:',c.name);if(n&&n.trim())mut(()=>c.name=n.trim())};
 $('#cd').onclick=async()=>{if(DB.klasser.length<2)return alert('Du skal have mindst én klasse.');const c=cur();if(await ask('Slet klassen "'+c.name+'" med alle dens planer? Klassen og elevlisten forsvinder også i gruppegeneratoren. Det kan ikke fortrydes.')){const id=DB.plads.active;DB.klasser=DB.klasser.filter(x=>x.id!==id);delete DB.plads.data[id];delete DB.gruppe.absent[id];DB.plads.active=DB.klasser[0].id;undoS=[];redoS=[];sel=null;save();render()}};
 $('#stu').onchange=e=>{const c=cur();c.students=e.target.value;clean(c);save();render()};
@@ -1303,8 +1306,8 @@ const root=document.getElementById('klasser');
 root.addEventListener('click',async e=>{const b=e.target.closest('[data-ka]');if(!b)return;const k=K(),a=b.dataset.ka,i=+b.dataset.i;
  switch(a){
  case 'klasse':DB.kaktiv=b.dataset.id;sv();render();break;
- case 'ny':{const nm=await krPrompt('Ny klasse','Skriv klassens navn.','','Opret');if(!nm||!nm.trim())break;const c={id:uid(),navn:nm.trim(),elever:[],koen:{}};DB.klasser.push(c);DB.kaktiv=c.id;sv();render();break}
- case 'omdoeb':{const nm=await krPrompt('Omdøb klassen','Klassens nye navn.',k.navn,'Gem');if(!nm||!nm.trim())break;k.navn=nm.trim();sv();render();break}
+ case 'ny':{const nm=await krPrompt('Ny klasse','Skriv klassens navn.','','Opret');if(!nm||!nm.trim())break;const c={id:uid(),navn:nm.trim(),elever:[],koen:{}};DB.klasser.push(c);klSort();DB.kaktiv=c.id;sv();render();break}
+ case 'omdoeb':{const nm=await krPrompt('Omdøb klassen','Klassens nye navn.',k.navn,'Gem');if(!nm||!nm.trim())break;k.navn=nm.trim();klSort();sv();render();break}
  case 'slet':{if(DB.klasser.length<2){toast('Du skal have mindst én klasse');break}
   if(!await krConfirm('Slet klassen?','“'+esc(k.navn)+'” og alle dens elever slettes, også i gruppe- og pladsgeneratoren og i Lektier og karakterer. Det kan ikke fortrydes.','Slet klassen'))break;
   DB.klasser=DB.klasser.filter(c=>c.id!==k.id);if(window.LKT)LKT.dropKlasse(k.id);delete DB.plads.data[k.id];delete DB.gruppe.absent[k.id];if(DB.gruppe.design)delete DB.gruppe.design[k.id];
@@ -2264,7 +2267,7 @@ window.addEventListener('hashchange',KR.route);KR.route();
 <script>
 /* ===== datamappe: ALLE data ligger kun i en fil i en mappe, man selv vælger. Browseren husker kun, hvilken mappe det er. ===== */
 (()=>{
-window.KR_VER='2026-11-27-3';const FILE='klasseredskaber-data.json',PREV=FILE.replace('.json','-forrige.json'),IDBN='klasseredskaber-mappe';
+window.KR_VER='2026-11-30-1';const FILE='klasseredskaber-data.json',PREV=FILE.replace('.json','-forrige.json'),IDBN='klasseredskaber-mappe';
 const ok=typeof window.showDirectoryPicker==='function';
 let dir=null,perm='',timer=null,prevDone=false,err='',savedAt=0,busy=false,mode='gate',stamp0=null;
 const $k=id=>document.getElementById(id);
@@ -2299,7 +2302,7 @@ async function write(force){timer=null;if(!live())return;
  show()}
 function changed(){if(!live()||busy)return;if((DB.gemt||0)===stamp0)return;clearTimeout(timer);timer=setTimeout(write,700)}
 /* læg data ind i programmet uden at genindlæse siden */
-function apply(o){const d=JSON.parse(JSON.stringify(o));delete d.app;DB=d;KR_LS=JSON.stringify(Object.assign({},d,{gemt:0}));stamp0=d.gemt||0;
+function apply(o){const d=JSON.parse(JSON.stringify(o));delete d.app;DB=d;klSort();KR_LS=JSON.stringify(Object.assign({},d,{gemt:0}));stamp0=d.gemt||0;
  try{if(window.TV)TV.clear();if(window.GR)GR.reset();if(window.PL)PL.reset();if(window.NT)NT.lock()}catch(e){}
  if(typeof KR!=='undefined'&&KR.route)KR.route()}
 const fmt=t=>t?new Date(t).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'ukendt tidspunkt';
