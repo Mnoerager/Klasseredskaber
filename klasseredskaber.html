@@ -1968,8 +1968,14 @@ function kvEnd(){if(!kvOn())return;kvSel='';app.classList.remove('kv');kvClose()
 $('#tvKv').onclick=kvStart;
 /* Projicér: én knap. Flere skærme (Udvid) → projektorvindue; én skærm (Dublér) → klassevisning i fuldskærm. ▾ lader brugeren vælge selv. */
 {const pb=$('#tvProj'),pj=$('#tvPj'),sync=()=>pb.classList.toggle('on',pj.classList.contains('on'));new MutationObserver(sync).observe(pj,{attributes:true,attributeFilter:['class']});
- pb.onclick=()=>{if(pjOn()||screen.isExtended===true)pj.click();else kvStart();};
- pb.parentElement.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return;if(b.dataset.pv==='kv')kvStart();else if(!pjOn())pj.click();});}
+ /* Brave svarer altid isExtended=false (sporingsbeskyttelse), så tæl skærmene med getScreenDetails, som projektorvinduet også bruger. Sidste valg i ▾ huskes (kun i hukommelsen) som reserve. */
+ let last='';
+ const multi=async()=>{if(screen.isExtended===true)return true;if(!window.getScreenDetails)return last==='pj';
+  try{const st=await navigator.permissions.query({name:'window-management'}).catch(()=>null);if(st&&st.state==='denied')return last==='pj';
+   const d=await getScreenDetails();return d.screens.length>1;}catch(e){return last==='pj';}};
+ let busy=false;
+ pb.onclick=async()=>{if(busy)return;if(pjOn()){pj.click();return;}busy=true;try{if(await multi())pj.click();else kvStart();}finally{busy=false;}};
+ pb.parentElement.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return;last=b.dataset.pv;if(last==='kv')kvStart();else if(!pjOn())pj.click();});}
 document.addEventListener('pointermove',()=>{if(kvOn())kvWake();},{passive:true});
 document.addEventListener('pointerdown',()=>{if(kvOn())kvWake();},{passive:true});
 kvBarEl.addEventListener('click',e=>{const b=e.target.closest('[data-kv]');if(!b)return;const a=b.dataset.kv;unlock();kvWake();
@@ -2345,7 +2351,7 @@ window.addEventListener('hashchange',KR.route);KR.route();
 <script>
 /* ===== datamappe: ALLE data ligger kun i en fil i en mappe, man selv vælger. Browseren husker kun, hvilken mappe det er. ===== */
 (()=>{
-window.KR_VER='2026-12-03-1';const FILE='klasseredskaber-data.json',PREV=FILE.replace('.json','-forrige.json'),IDBN='klasseredskaber-mappe';
+window.KR_VER='2026-12-03-2';const FILE='klasseredskaber-data.json',PREV=FILE.replace('.json','-forrige.json'),IDBN='klasseredskaber-mappe';
 const ok=typeof window.showDirectoryPicker==='function';
 let dir=null,perm='',timer=null,prevDone=false,err='',savedAt=0,busy=false,mode='gate',stamp0=null;
 const $k=id=>document.getElementById(id);
